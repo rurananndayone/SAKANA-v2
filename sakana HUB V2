@@ -1,0 +1,121 @@
+-- [[ 🐟 SAKANA HUB V2 - CLEAN EDITION ]]
+-- Description: Ultra-fast Teleport & Marking Utility
+-- Colors: Blue, Black, White
+
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local LocalPlayer = Players.LocalPlayer
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+
+-- [[ 既存のGUIを削除 ]]
+if PlayerGui:FindFirstChild("SakanaHub_V2_GH") then 
+    PlayerGui.SakanaHub_V2_GH:Destroy() 
+end
+
+local ScreenGui = Instance.new("ScreenGui", PlayerGui)
+ScreenGui.Name = "SakanaHub_V2_GH"
+ScreenGui.ResetOnSpawn = false
+
+-- [[ 🚀 ドラッグ機能 ]]
+local function EnableDrag(frame)
+    local dragging, dragStart, startPos
+    frame.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true; dragStart = input.Position; startPos = frame.Position
+        end
+    end)
+    frame.InputChanged:Connect(function(input)
+        if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+            local delta = input.Position - dragStart
+            frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+        end
+    end)
+    UserInputService.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = false
+        end
+    end)
+end
+
+-- [[ 🎨 メインUIデザイン ]]
+local MainFrame = Instance.new("Frame", ScreenGui)
+MainFrame.Size = UDim2.new(0, 210, 0, 200) -- スッキリしたサイズ
+MainFrame.Position = UDim2.new(0.5, -105, 0.4, 0)
+MainFrame.BackgroundColor3 = Color3.fromRGB(10, 10, 10)
+MainFrame.BorderSizePixel = 0
+MainFrame.Active = true
+Instance.new("UICorner", MainFrame).CornerRadius = UDim.new(0, 10)
+
+local Stroke = Instance.new("UIStroke", MainFrame)
+Stroke.Color = Color3.fromRGB(0, 170, 255)
+Stroke.Thickness = 2.5
+EnableDrag(MainFrame)
+
+-- タイトル
+local Title = Instance.new("TextLabel", MainFrame)
+Title.Size = UDim2.new(1, 0, 0, 40)
+Title.Text = "🐟 sakana hub v2 🐟"
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 14
+Title.BackgroundTransparency = 1
+
+-- [[ 🔧 ボタン作成関数 ]]
+local function CreateButton(text, yPos, bgColor, textColor)
+    local btn = Instance.new("TextButton", MainFrame)
+    btn.Size = UDim2.new(0.8, 0, 0, 35)
+    btn.Position = UDim2.new(0.1, 0, 0, yPos)
+    btn.BackgroundColor3 = bgColor
+    btn.Text = text
+    btn.TextColor3 = textColor
+    btn.Font = Enum.Font.GothamBold
+    btn.TextSize = 11
+    btn.BorderSizePixel = 0
+    Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 6)
+    return btn
+end
+
+local ExecBtn = CreateButton("EXECUTE TELEPORT", 60, Color3.fromRGB(0, 100, 200), Color3.fromRGB(255, 255, 255))
+local MarkBtn = CreateButton("MARK POSITION", 105, Color3.fromRGB(255, 255, 255), Color3.fromRGB(15, 15, 15))
+local ClearBtn = CreateButton("CLEAR MARKER", 150, Color3.fromRGB(60, 60, 60), Color3.fromRGB(200, 200, 200))
+
+-- [[ 🚀 TP & マーカーロジック（爆速仕様） ]]
+local savedPosition = nil
+local visualMarker = nil
+
+MarkBtn.MouseButton1Click:Connect(function()
+    local char = LocalPlayer.Character
+    local hrp = char and char:FindFirstChild("HumanoidRootPart")
+    if hrp then
+        savedPosition = hrp.Position
+        if visualMarker then visualMarker:Destroy() end
+        
+        -- ネオンマーカー生成
+        visualMarker = Instance.new("Part", workspace)
+        visualMarker.Name = "SakanaMarker"
+        visualMarker.Size = Vector3.new(4, 0.2, 4)
+        visualMarker.Position = savedPosition - Vector3.new(0, 2.8, 0)
+        visualMarker.Anchored, visualMarker.CanCollide = true, false
+        visualMarker.Material = Enum.Material.Neon
+        visualMarker.Color = Color3.fromRGB(0, 255, 255)
+        visualMarker.Shape = Enum.PartType.Cylinder
+        visualMarker.Rotation = Vector3.new(0, 0, 90)
+    end
+end)
+
+ExecBtn.MouseButton1Click:Connect(function()
+    local char = LocalPlayer.Character
+    if savedPosition and char and char:FindFirstChild("HumanoidRootPart") then
+        -- 爆速TP実行
+        char.HumanoidRootPart.CFrame = CFrame.new(savedPosition + Vector3.new(0, 3, 0))
+    end
+end)
+
+ClearBtn.MouseButton1Click:Connect(function()
+    savedPosition = nil
+    if visualMarker then 
+        visualMarker:Destroy()
+        visualMarker = nil 
+    end
+end)
